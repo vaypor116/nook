@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #faf7f2;
+  --surface: #ffffff;
+  --surface-muted: #f2ece2;
+  --border: #e6ddd0;
+  --ink: #241f1b;
+  --ink-muted: #70655c;
+  --accent: #c85a32;
+  --accent-hover: #b44e29;
+  --accent-soft: #f7e5dd;
+  --accent-ink: #ffffff;
+  --shadow-soft: 0 4px 20px -4px rgba(36, 31, 27, 0.06);
+}
+
+.dark {
+  --bg: #151210;
+  --surface: #1e1a17;
+  --surface-muted: #28231f;
+  --border: #332c26;
+  --ink: #f2ece4;
+  --ink-muted: #a69a8e;
+  --accent: #e07850;
+  --accent-hover: #ea8862;
+  --accent-soft: #38231b;
+  --accent-ink: #151210;
+  --shadow-soft: 0 6px 24px -4px rgba(0, 0, 0, 0.35);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+html {
+  background-color: var(--bg);
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+@keyframes nookFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.nook-fade-up {
+  animation: nookFadeUp 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nook-fade-up {
+    animation: none;
+  }
+}
