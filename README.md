@@ -9,6 +9,8 @@ A social app where **small groups, not individuals, are the creators**. Create a
 - **Invites and roles**: owner, editor, contributor, viewer. Share links on WhatsApp.
 - **Discover**: find public Nooks by interest and country, and follow them.
 - **Moments**: a shareable weekly highlight page with a link preview.
+- **Check-ins**: every week, members share their focus (Monday) and what they finished (Friday), with a weekly streak.
+- **Safety**: report anything, block people, 30-member Nook cap, 16+ age confirmation, Terms and Privacy pages.
 
 ## Stack
 Next.js (App Router) · TypeScript · Tailwind CSS · Supabase (Auth, Postgres, Storage, Realtime, RLS) · Vercel
@@ -23,7 +25,7 @@ Open http://localhost:3000.
 
 ## Database
 SQL lives in `supabase/migrations/` and is run in order in the Supabase SQL Editor:
-`0001_schema` → `0002_rls` → `0003_realtime` → `0004_invite_and_member_fixes` → `0005_drop_zone_posts_discover`.
+`0001_schema` → `0002_rls` → `0003_realtime` → `0004_invite_and_member_fixes` → `0005_drop_zone_posts_discover` → `0006_checkins_safety_limits`.
 Every table uses Row Level Security. Private Nooks are visible to members only.
 
 ## Project map

@@ -1,6 +1,9 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUserAndProfile } from "@/lib/supabase/auth-helpers";
+import { getBlockedProfiles } from "@/lib/safety/blocks";
+import { BlockedList } from "@/components/profile/BlockedList";
 import { ProfileForm } from "@/components/profile/ProfileForm";
 import { ThemeSelector } from "@/components/profile/ThemeSelector";
 import { SignOutButton } from "@/components/auth/SignOutButton";
@@ -12,6 +15,8 @@ async function ProfileContent() {
   if (!auth) {
     redirect("/auth?next=/profile");
   }
+
+  const blockedPeople = await getBlockedProfiles(auth.userId);
 
   return (
     <div className="space-y-5 nook-fade-up">
@@ -33,7 +38,19 @@ async function ProfileContent() {
 
       <ThemeSelector />
 
+      <BlockedList people={blockedPeople} />
+
       <SignOutButton />
+
+      <p className="pb-2 text-center text-[11px] text-ink-muted">
+        <Link href="/terms" className="underline">
+          Terms
+        </Link>
+        {" · "}
+        <Link href="/privacy" className="underline">
+          Privacy
+        </Link>
+      </p>
     </div>
   );
 }

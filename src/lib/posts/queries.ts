@@ -2,6 +2,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { NOOK_MEDIA_BUCKET } from "@/lib/media/storage";
+import { getBlockedIds } from "@/lib/safety/blocks";
+import { weekStartISO } from "@/lib/week";
 import type { ContributionType, ReactionType } from "@/types/database";
 import type {
   AuthorLite,
@@ -78,7 +80,8 @@ function toContributionView(
 
 export async function getNookContributions(
   nookId: string,
-  limit = 60
+  limit = 60,
+  blocked: ReadonlySet<string> = new Set()
 ): Promise<ContributionView[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -100,6 +103,7 @@ export async function getNookContributions(
   );
 
   return rows.flatMap((r) => {
+    if (blocked.has(r.author_id)) return [];
     const view = toContributionView(r, signed);
     return view ? [view] : [];
   });
@@ -112,6 +116,7 @@ export async function getNookContributions(
 type RawPost = {
   id: string;
   nook_id: string;
+  published_by: string | null;
   title: string | null;
   caption: string | null;
   layout_type: PostView["layout_type"];
@@ -128,7 +133,7 @@ type RawItem = {
   contribution: RawContribution | RawContribution[] | null;
 };
 
-const POST_SELECT = `id, nook_id, title, caption, layout_type, published_at,
+const POST_SELECT = `id, nook_id, published_by, title, caption, layout_type, published_at,
   nook:nooks (id, name, emoji, is_public)`;
 
 async function hydratePosts(
@@ -223,7 +228,8 @@ async function hydratePosts(
 
 export async function getNookPosts(
   nookId: string,
-  limit = 20
+  limit = 20,
+  blocked: ReadonlySet<string> = new Set()
 ): Promise<PostView[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -234,7 +240,10 @@ export async function getNookPosts(
     .limit(limit);
 
   if (error || !data) return [];
-  return hydratePosts(supabase, data as unknown as RawPost[]);
+  const visible = (data as unknown as RawPost[]).filter(
+    (p) => !p.published_by || !blocked.has(p.published_by)
+  );
+  return hydratePosts(supabase, visible);
 }
 
 export async function getPostById(postId: string): Promise<PostView | null> {
@@ -258,6 +267,8 @@ export interface PulseData {
   lane: LaneItem[];
   posts: PostView[];
   hasNooks: boolean;
+  /** Nooks where the viewer hasn't set this week's focus yet. */
+  pendingFocus: LaneItem[];
 }
 
 export async function getPulseData(
@@ -266,14 +277,16 @@ export async function getPulseData(
 ): Promise<PulseData> {
   const supabase = await createClient();
 
-  const [{ data: memberRows }, { data: followRows }] = await Promise.all([
-    supabase
-      .from("nook_members")
-      .select("nook_id")
-      .eq("user_id", userId)
-      .eq("status", "active"),
-    supabase.from("follows").select("nook_id").eq("user_id", userId),
-  ]);
+  const [{ data: memberRows }, { data: followRows }, blocked] =
+    await Promise.all([
+      supabase
+        .from("nook_members")
+        .select("nook_id, role")
+        .eq("user_id", userId)
+        .eq("status", "active"),
+      supabase.from("follows").select("nook_id").eq("user_id", userId),
+      getBlockedIds(userId),
+    ]);
 
   const nookIds = [
     ...new Set([
@@ -283,7 +296,7 @@ export async function getPulseData(
   ];
 
   if (nookIds.length === 0) {
-    return { lane: [], posts: [], hasNooks: false };
+    return { lane: [], posts: [], hasNooks: false, pendingFocus: [] };
   }
 
   const [{ data: nookRows }, { data: postRows }, { data: latestRows }] =
@@ -313,9 +326,32 @@ export async function getPulseData(
     }))
     .sort((a, b) => Number(b.lit) - Number(a.lit));
 
-  const posts = await hydratePosts(supabase, (postRows ?? []) as unknown as RawPost[]);
+  const visiblePosts = ((postRows ?? []) as unknown as RawPost[]).filter(
+    (p) => !p.published_by || !blocked.has(p.published_by)
+  );
+  const posts = await hydratePosts(supabase, visiblePosts);
 
-  return { lane, posts, hasNooks: true };
+  // Nooks where the viewer can post but hasn't set this week's focus.
+  const postingNookIds = (memberRows ?? [])
+    .filter((r) => r.role !== "viewer")
+    .map((r) => r.nook_id as string);
+
+  let pendingFocus: LaneItem[] = [];
+  if (postingNookIds.length > 0) {
+    const { data: doneRows } = await supabase
+      .from("checkins")
+      .select("nook_id")
+      .eq("author_id", userId)
+      .eq("kind", "focus")
+      .eq("week_start", weekStartISO())
+      .in("nook_id", postingNookIds);
+    const done = new Set((doneRows ?? []).map((r) => r.nook_id as string));
+    pendingFocus = lane
+      .filter((n) => postingNookIds.includes(n.id) && !done.has(n.id))
+      .slice(0, 3);
+  }
+
+  return { lane, posts, hasNooks: true, pendingFocus };
 }
 
 /* -------------------------------------------------------------------------- */

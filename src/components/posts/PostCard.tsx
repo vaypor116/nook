@@ -3,6 +3,7 @@ import { Avatar } from "@/components/nooks/Avatar";
 import { creditLine, timeAgo } from "@/lib/format";
 import type { PostView } from "@/types/posts";
 import { DeletePostButton } from "./DeletePostButton";
+import { ReportButton } from "@/components/safety/ReportButton";
 import { LanternButton } from "./LanternButton";
 import { PostMedia } from "./PostMedia";
 
@@ -47,7 +48,15 @@ export function PostCard({
             {timeAgo(post.published_at)}
           </p>
         )}
-        {canManage && <DeletePostButton postId={post.id} />}
+        <div className="flex shrink-0 items-center gap-0.5">
+          <ReportButton
+            targetType="post"
+            targetId={post.id}
+            nookId={post.nook_id}
+            iconOnly
+          />
+          {canManage && <DeletePostButton postId={post.id} />}
+        </div>
       </header>
 
       {(post.title || post.caption) && (

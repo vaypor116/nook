@@ -49,3 +49,6 @@ export function slugifyNookName(name: string): string {
   const suffix = Math.random().toString(36).slice(2, 6);
   return `${safeBase}-${suffix}`;
 }
+
+/** Keep this in sync with public.nook_member_limit() in the database. */
+export const NOOK_MEMBER_LIMIT = 30;

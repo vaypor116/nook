@@ -16,8 +16,13 @@ import { getNookInvites } from "@/lib/nooks/invites";
 import { isFollowingNook } from "@/lib/nooks/discover";
 import { getNookContributions, getNookPosts } from "@/lib/posts/queries";
 import { timeAgo } from "@/lib/format";
+import { getBlockedIds } from "@/lib/safety/blocks";
+import { getCheckinStreak, getCheckinsForWeek } from "@/lib/checkins";
+import { weekStartISO } from "@/lib/week";
+import { NOOK_MEMBER_LIMIT } from "@/lib/nooks/constants";
 import { Avatar } from "@/components/nooks/Avatar";
 import { AddContribution } from "@/components/nooks/AddContribution";
+import { CheckinPanel } from "@/components/nooks/CheckinPanel";
 import { DeleteContributionButton } from "@/components/nooks/DeleteContributionButton";
 import { DropZoneLive } from "@/components/nooks/DropZoneLive";
 import { FollowButton } from "@/components/nooks/FollowButton";
@@ -25,11 +30,14 @@ import { InvitePanel } from "@/components/nooks/InvitePanel";
 import { LeaveNookButton } from "@/components/nooks/LeaveNookButton";
 import { MemberActions } from "@/components/nooks/MemberActions";
 import { ShareMomentButton } from "@/components/nooks/ShareMomentButton";
+import { BlockButton } from "@/components/safety/BlockButton";
+import { ReportButton } from "@/components/safety/ReportButton";
 import { ContributionTile } from "@/components/posts/ContributionTile";
 import { PostCard } from "@/components/posts/PostCard";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 const TABS = [
+  { key: "checkin", label: "Check-in" },
   { key: "drop", label: "Drop Zone" },
   { key: "posts", label: "Posts" },
   { key: "members", label: "Members" },
@@ -122,7 +130,9 @@ async function NookContent({
   const { nook, signedCoverUrl, viewerRole, isMember, members } = detail;
 
   const requestedTab = pickParam(query.tab);
-  const tab: TabKey = TABS.find((t) => t.key === requestedTab)?.key ?? "drop";
+  const tab: TabKey =
+    TABS.find((t) => t.key === requestedTab)?.key ??
+    (isMember ? "checkin" : "posts");
   const coverNotice = pickParam(query.notice) === "cover";
   const place = [nook.city, nook.country].filter(Boolean).join(", ");
 
@@ -132,15 +142,24 @@ async function NookContent({
     viewerRole === "contributor";
   const canPublish = viewerRole === "owner" || viewerRole === "editor";
 
-  const [isFollowing, invites, contributions, posts] = await Promise.all([
+  const blocked = await getBlockedIds(auth.userId);
+  const weekStart = weekStartISO();
+
+  const [isFollowing, invites, contributions, posts, checkins, streak] = await Promise.all([
     !isMember ? isFollowingNook(nook.id, auth.userId) : Promise.resolve(false),
     viewerRole === "owner" && tab === "members"
       ? getNookInvites(nook.id)
       : Promise.resolve([]),
     isMember && tab === "drop"
-      ? getNookContributions(nook.id)
+      ? getNookContributions(nook.id, 60, blocked)
       : Promise.resolve([]),
-    tab === "posts" ? getNookPosts(nook.id) : Promise.resolve([]),
+    tab === "posts" ? getNookPosts(nook.id, 20, blocked) : Promise.resolve([]),
+    isMember && tab === "checkin"
+      ? getCheckinsForWeek(nook.id, weekStart, blocked)
+      : Promise.resolve([]),
+    isMember && tab === "checkin"
+      ? getCheckinStreak(nook.id, auth.userId)
+      : Promise.resolve(0),
   ]);
 
   return (
@@ -153,22 +172,32 @@ async function NookContent({
           <ChevronLeft className="h-4 w-4" />
           My Nooks
         </Link>
-        {viewerRole === "owner" && (
-          <Link
-            href={`/nooks/${nook.id}/settings`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink"
-          >
-            <Settings className="h-3.5 w-3.5" />
-            Settings
-          </Link>
-        )}
-        {!isMember && nook.is_public && (
-          <FollowButton
-            nookId={nook.id}
-            userId={auth.userId}
-            initialFollowing={isFollowing}
-          />
-        )}
+        <div className="flex items-center gap-2">
+          {viewerRole === "owner" && (
+            <Link
+              href={`/nooks/${nook.id}/settings`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink"
+            >
+              <Settings className="h-3.5 w-3.5" />
+              Settings
+            </Link>
+          )}
+          {!isMember && nook.is_public && (
+            <FollowButton
+              nookId={nook.id}
+              userId={auth.userId}
+              initialFollowing={isFollowing}
+            />
+          )}
+          {viewerRole !== "owner" && (
+            <ReportButton
+              targetType="nook"
+              targetId={nook.id}
+              nookId={nook.id}
+              iconOnly
+            />
+          )}
+        </div>
       </div>
 
       {coverNotice && (
@@ -261,7 +290,7 @@ async function NookContent({
               ))}
             </div>
             <p className="text-xs font-medium text-ink-muted">
-              {members.length} {members.length === 1 ? "member" : "members"}
+              {members.length} of {NOOK_MEMBER_LIMIT} members
             </p>
           </div>
         </div>
@@ -279,7 +308,7 @@ async function NookContent({
             replace
             scroll={false}
             aria-current={tab === t.key ? "page" : undefined}
-            className={`flex-1 rounded-full px-3 py-2 text-center text-xs font-semibold transition-colors ${
+            className={`flex-1 rounded-full px-1.5 py-2 text-center text-[11px] font-semibold transition-colors ${
               tab === t.key ? "bg-surface text-ink shadow-sm" : "text-ink-muted"
             }`}
           >
@@ -287,6 +316,26 @@ async function NookContent({
           </Link>
         ))}
       </nav>
+
+      {/* Check-in */}
+      {tab === "checkin" &&
+        (!isMember ? (
+          <EmptyCard
+            icon={<Lock className="h-5 w-5" />}
+            title="Members only"
+            body="Check-ins are how a crew keeps each other on track. Join this Nook to take part."
+          />
+        ) : (
+          <CheckinPanel
+            nookId={nook.id}
+            viewerId={auth.userId}
+            canPost={canContribute}
+            weekStart={weekStart}
+            entries={checkins}
+            memberCount={members.length}
+            streak={streak}
+          />
+        ))}
 
       {/* Drop Zone */}
       {tab === "drop" && (
@@ -352,10 +401,17 @@ async function NookContent({
                             </p>
                           </div>
                         </div>
-                        {c.author_id === auth.userId && (
+                        {c.author_id === auth.userId ? (
                           <DeleteContributionButton
                             contributionId={c.id}
                             mediaPath={c.mediaPath}
+                          />
+                        ) : (
+                          <ReportButton
+                            targetType="contribution"
+                            targetId={c.id}
+                            nookId={nook.id}
+                            iconOnly
                           />
                         )}
                       </div>
@@ -421,6 +477,14 @@ async function NookContent({
             />
           )}
 
+          {viewerRole === "owner" && members.length >= NOOK_MEMBER_LIMIT && (
+            <p className="rounded-2xl bg-surface-muted px-4 py-3 text-xs leading-relaxed text-ink-muted">
+              This Nook is full ({NOOK_MEMBER_LIMIT} members). Small groups
+              stay close. To bring someone new in, remove a member first, or
+              start a second Nook.
+            </p>
+          )}
+
           <ul className="divide-y divide-border/70 overflow-hidden rounded-3xl border border-border bg-surface shadow-[var(--shadow-soft)]">
             {members.map((m) => {
               const displayName = m.profile.display_name || m.profile.username;
@@ -448,6 +512,16 @@ async function NookContent({
                     <p className="truncate text-xs text-ink-muted">
                       @{m.profile.username}
                     </p>
+                    {m.user_id !== auth.userId && (
+                      <div className="mt-1 flex flex-wrap items-center gap-3">
+                        <ReportButton
+                          targetType="profile"
+                          targetId={m.user_id}
+                          nookId={nook.id}
+                        />
+                        <BlockButton blockedId={m.user_id} name={displayName} />
+                      </div>
+                    )}
                   </div>
                   {canManage ? (
                     <MemberActions

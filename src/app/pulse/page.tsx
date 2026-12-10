@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Compass, Flame, Moon, Plus } from "lucide-react";
+import { Compass, Flame, Moon, Plus, Target } from "lucide-react";
 import { getCurrentUserAndProfile } from "@/lib/supabase/auth-helpers";
 import { getPulseData } from "@/lib/posts/queries";
 import { Lane } from "@/components/feed/Lane";
@@ -77,12 +77,29 @@ async function PulseContent() {
 
   if (!auth.profile) redirect("/onboarding");
 
-  const { lane, posts, hasNooks } = await getPulseData(auth.userId);
+  const { lane, posts, hasNooks, pendingFocus } = await getPulseData(auth.userId);
 
   if (!hasNooks) {
     return (
       <div className="space-y-5 nook-fade-up">
         <Header subtitle="Quiet street" />
+        <ol className="space-y-2.5 rounded-3xl border border-border bg-surface p-5 shadow-[var(--shadow-soft)]">
+          {[
+            ["Gather a small crew", "Create a Nook and invite people you actually know."],
+            ["Check in every week", "Share your focus on Monday and what you finished on Friday."],
+            ["Make things together", "Drop photos, clips and notes, then publish them as one post."],
+          ].map(([title, body], i) => (
+            <li key={title} className="flex gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-bold text-accent">
+                {i + 1}
+              </span>
+              <span>
+                <span className="block text-sm font-semibold text-ink">{title}</span>
+                <span className="block text-xs leading-relaxed text-ink-muted">{body}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
         <Message
           title="Your Lane is empty"
           body="Create a Nook for your people, or follow public Nooks to fill your Lane with postcards."
@@ -104,6 +121,27 @@ async function PulseContent() {
     <div className="space-y-5 nook-fade-up">
       <Header subtitle="Today's circle" />
       <Lane items={lane} />
+
+      {pendingFocus.length > 0 && (
+        <section className="space-y-2 rounded-3xl border border-border bg-surface p-4 shadow-[var(--shadow-soft)]">
+          <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+            <Target className="h-4 w-4 text-accent" />
+            Set your focus for this week
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {pendingFocus.map((n) => (
+              <Link
+                key={n.id}
+                href={`/nooks/${n.id}?tab=checkin`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-bg px-3 py-1.5 text-xs font-semibold text-ink active:scale-95"
+              >
+                <span>{n.emoji}</span>
+                {n.name}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {posts.length === 0 ? (
         <Message

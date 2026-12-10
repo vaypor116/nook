@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Loader2, MailCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -17,6 +18,7 @@ export function AuthForm({ nextPath }: { nextPath: string }) {
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,6 +47,11 @@ export function AuthForm({ nextPath }: { nextPath: string }) {
 
         router.push(nextPath);
         router.refresh();
+        return;
+      }
+
+      if (!agreed) {
+        setError("Please confirm your age and agree to the Terms and Privacy Policy.");
         return;
       }
 
@@ -153,7 +160,7 @@ export function AuthForm({ nextPath }: { nextPath: string }) {
           Welcome to Nook
         </h1>
         <p className="mt-1 text-sm text-ink-muted">
-          A cozy corner where small groups create together.
+          Small circles. Real people. Nothing to scroll forever.
         </p>
       </div>
 
@@ -264,10 +271,40 @@ export function AuthForm({ nextPath }: { nextPath: string }) {
             />
           </div>
 
+          {mode === "signup" && (
+            <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-ink-muted">
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-current"
+              />
+              <span>
+                I&apos;m 16 or older and I agree to the{" "}
+                <Link
+                  href="/terms"
+                  target="_blank"
+                  className="font-semibold text-ink underline"
+                >
+                  Terms
+                </Link>{" "}
+                and{" "}
+                <Link
+                  href="/privacy"
+                  target="_blank"
+                  className="font-semibold text-ink underline"
+                >
+                  Privacy Policy
+                </Link>
+                .
+              </span>
+            </label>
+          )}
+
           {error && (
             <p
               role="alert"
-              className="rounded-2xl border border-red-300/60 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300"
+              className="rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-xs text-danger"
             >
               {error}
             </p>
