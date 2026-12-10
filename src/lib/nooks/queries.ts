@@ -47,9 +47,17 @@ export async function getMyNooks(userId: string): Promise<MyNookItem[]> {
     throw new Error(error?.message ?? "Could not load your Nooks.");
   }
 
-  const validRows = memberships.filter(
-    (row): row is { role: NookRole; status: "active"; nook: Nook } =>
-      Boolean(row.nook && !Array.isArray(row.nook))
+  type MembershipRow = {
+    role: NookRole;
+    status: "active" | "pending";
+    nook: Nook | Nook[] | null;
+  };
+
+  const validRows = (memberships as unknown as MembershipRow[]).flatMap(
+    (row) => {
+      const nook = Array.isArray(row.nook) ? row.nook[0] : row.nook;
+      return nook ? [{ role: row.role, nook }] : [];
+    }
   );
 
   if (validRows.length === 0) return [];

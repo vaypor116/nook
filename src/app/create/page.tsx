@@ -1,6 +1,19 @@
-import { Sparkles } from "lucide-react";
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { getCurrentUserAndProfile } from "@/lib/supabase/auth-helpers";
+import { NookForm } from "@/components/nooks/NookForm";
+import { Skeleton } from "@/components/ui/Skeleton";
 
-export default function CreateNookPage() {
+async function CreateContent() {
+  const auth = await getCurrentUserAndProfile();
+
+  if (!auth) {
+    redirect("/auth?next=/create");
+  }
+  if (!auth.profile) {
+    redirect("/onboarding");
+  }
+
   return (
     <div className="space-y-5 nook-fade-up">
       <div>
@@ -12,22 +25,23 @@ export default function CreateNookPage() {
         </h1>
       </div>
 
-      <div className="rounded-3xl border border-border bg-surface p-6 shadow-[var(--shadow-soft)]">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent-soft text-accent">
-            <Sparkles className="h-5 w-5" />
-          </div>
-          <div>
-            <h2 className="text-sm font-semibold text-ink">
-              Nook Creation Form (Coming in Stage 4)
-            </h2>
-            <p className="text-xs text-ink-muted">
-              Name, emoji vibe, compressed cover upload, city/country, and
-              public/private toggle.
-            </p>
-          </div>
-        </div>
-      </div>
+      <NookForm userId={auth.userId} mode="create" />
     </div>
+  );
+}
+
+export default function CreateNookPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-4">
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="h-40 w-full rounded-3xl" />
+          <Skeleton className="h-64 w-full rounded-3xl" />
+        </div>
+      }
+    >
+      <CreateContent />
+    </Suspense>
   );
 }
