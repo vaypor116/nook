@@ -19,7 +19,7 @@ async function ProfileContent() {
         <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
           You
         </p>
-        <h1 className="font-serif text-2xl font-medium tracking-tight text-ink">
+        <h1 className="font-display text-2xl font-medium tracking-tight text-ink">
           Profile
         </h1>
       </div>

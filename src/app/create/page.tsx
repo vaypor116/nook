@@ -20,7 +20,7 @@ async function CreateContent() {
         <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
           Start a group
         </p>
-        <h1 className="font-serif text-2xl font-medium tracking-tight text-ink">
+        <h1 className="font-display text-2xl font-medium tracking-tight text-ink">
           Create a Nook
         </h1>
       </div>

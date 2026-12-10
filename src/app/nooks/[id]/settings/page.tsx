@@ -34,7 +34,7 @@ async function SettingsContent({ params }: { params: Promise<{ id: string }> }) 
         <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
           Owner settings
         </p>
-        <h1 className="font-serif text-2xl font-medium tracking-tight text-ink">
+        <h1 className="font-display text-2xl font-medium tracking-tight text-ink">
           Edit Nook
         </h1>
       </div>

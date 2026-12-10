@@ -413,7 +413,7 @@ export function NookForm({
       {error && (
         <p
           role="alert"
-          className="rounded-2xl bg-red-500/10 px-4 py-3 text-xs font-medium text-red-600 dark:text-red-400"
+          className="rounded-2xl bg-danger/10 px-4 py-3 text-xs font-medium text-danger"
         >
           {error}
         </p>
@@ -422,7 +422,7 @@ export function NookForm({
       <button
         type="submit"
         disabled={saving}
-        className="flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-3.5 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover active:scale-[0.98] disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-2 rounded-full bg-brand px-5 py-3.5 text-sm font-semibold text-accent-ink shadow-glow transition-transform active:scale-[0.98] disabled:opacity-60"
       >
         {saving && <Loader2 className="h-4 w-4 animate-spin" />}
         {saving

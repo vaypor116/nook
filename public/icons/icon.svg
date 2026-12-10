@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="128" fill="#FAF7F2"/>
-  <rect x="36" y="36" width="440" height="440" rx="104" fill="#F2ECE2"/>
-  <path d="M148 344V228C148 168.353 196.353 120 256 120C315.647 120 364 168.353 364 228V344C364 366.091 346.091 384 324 384H188C165.909 384 148 366.091 148 344Z" fill="#C85A32"/>
-  <circle cx="222" cy="242" r="24" fill="#FAF7F2"/>
-  <circle cx="290" cy="242" r="24" fill="#FAF7F2"/>
-  <path d="M226 300C236 314 276 314 286 300" stroke="#FAF7F2" stroke-width="18" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#0f0f10"/>
+  <rect x="141" y="121" width="230" height="275" rx="115" fill="#fafafa"/><rect x="141" y="236" width="230" height="160" rx="38" fill="#fafafa"/>
+  <circle cx="208" cy="250" r="27" fill="#0f0f10"/>
+  <circle cx="304" cy="250" r="27" fill="#0f0f10"/>
+  <path d="M222 304c13 17 55 17 68 0" stroke="#0f0f10" stroke-width="20" stroke-linecap="round" fill="none"/>
+  <circle cx="392" cy="122" r="26" fill="#e4572e"/>
 </svg>

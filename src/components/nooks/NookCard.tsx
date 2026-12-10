@@ -17,7 +17,7 @@ export function NookCard({ item }: { item: MyNookItem }) {
       href={`/nooks/${nook.id}`}
       className="block overflow-hidden rounded-3xl border border-border bg-surface shadow-[var(--shadow-soft)] transition-transform active:scale-[0.99]"
     >
-      <div className="relative h-28 w-full bg-gradient-to-br from-amber-200/70 via-orange-200/50 to-rose-200/60 dark:from-amber-900/40 dark:via-orange-900/30 dark:to-rose-900/40">
+      <div className="relative h-28 w-full bg-cover-fallback">
         {signedCoverUrl && (
           // eslint-disable-next-line @next/next/no-img-element
           <img

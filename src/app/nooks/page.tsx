@@ -26,13 +26,13 @@ async function MyNooksContent() {
           <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
             Your hangouts
           </p>
-          <h1 className="font-serif text-2xl font-medium tracking-tight text-ink">
+          <h1 className="font-display text-2xl font-medium tracking-tight text-ink">
             My Nooks
           </h1>
         </div>
         <Link
           href="/create"
-          className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-2 text-xs font-semibold text-accent-ink transition-colors hover:bg-accent-hover active:scale-95"
+          className="inline-flex items-center gap-1.5 rounded-full bg-brand px-3.5 py-2 text-xs font-semibold text-accent-ink shadow-glow transition-transform active:scale-95"
         >
           <Plus className="h-3.5 w-3.5" />
           New Nook
@@ -53,7 +53,7 @@ async function MyNooksContent() {
           </p>
           <Link
             href="/create"
-            className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2.5 text-xs font-semibold text-accent-ink transition-colors hover:bg-accent-hover active:scale-95"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2.5 text-xs font-semibold text-accent-ink shadow-glow transition-transform active:scale-95"
           >
             <Plus className="h-3.5 w-3.5" />
             Create a Nook

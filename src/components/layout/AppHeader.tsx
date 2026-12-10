@@ -95,7 +95,7 @@ export function AppHeader() {
         >
           <NookLogo className="h-8 w-8" />
           <div className="flex items-baseline gap-2">
-            <span className="font-serif text-xl font-medium tracking-tight text-ink">
+            <span className="font-display text-xl font-medium tracking-tight text-ink">
               Nook
             </span>
             {matchedTitle !== "Nook" && (

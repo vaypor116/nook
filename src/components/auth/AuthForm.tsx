@@ -122,7 +122,7 @@ export function AuthForm({ nextPath }: { nextPath: string }) {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent">
             <MailCheck className="h-6 w-6" />
           </div>
-          <h1 className="mt-4 font-serif text-2xl font-medium text-ink">
+          <h1 className="mt-4 font-display text-2xl font-medium text-ink">
             Check your inbox
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">
@@ -149,7 +149,7 @@ export function AuthForm({ nextPath }: { nextPath: string }) {
     <div className="mx-auto flex min-h-[calc(100dvh-4rem)] max-w-sm flex-col justify-center py-8 nook-fade-up">
       <div className="mb-6 flex flex-col items-center text-center">
         <NookLogo className="h-12 w-12" />
-        <h1 className="mt-3 font-serif text-3xl font-medium tracking-tight text-ink">
+        <h1 className="mt-3 font-display text-3xl font-medium tracking-tight text-ink">
           Welcome to Nook
         </h1>
         <p className="mt-1 text-sm text-ink-muted">

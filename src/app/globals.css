@@ -3,31 +3,53 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg: #faf7f2;
+  /* Neutral canvas: the content (your photos) brings the colour. */
+  --bg: #fafafa;
   --surface: #ffffff;
-  --surface-muted: #f2ece2;
-  --border: #e6ddd0;
-  --ink: #241f1b;
-  --ink-muted: #70655c;
-  --accent: #c85a32;
-  --accent-hover: #b44e29;
-  --accent-soft: #f7e5dd;
+  --surface-muted: #f1f1f2;
+  --border: #e5e5e7;
+  --ink: #0f0f10;
+  --ink-muted: #6b6b72;
+
+  /* Primary action = ink. Confident, premium, never loud. */
+  --accent: #0f0f10;
+  --accent-hover: #2a2a2d;
+  --accent-soft: #eeeef0;
   --accent-ink: #ffffff;
-  --shadow-soft: 0 4px 20px -4px rgba(36, 31, 27, 0.06);
+  --shadow-soft: 0 4px 20px -6px rgba(15, 15, 16, 0.08);
+  --shadow-pop: 0 8px 22px -10px rgba(15, 15, 16, 0.45);
+
+  /* Signature: "Ember", used only for lit windows and lanterns */
+  --ember: #e4572e;
+  --ember-gradient: linear-gradient(135deg, #f2a65a 0%, #e0623a 55%, #c2452d 100%);
+  --ember-glow: 0 6px 20px -6px rgba(224, 98, 58, 0.6);
+
+  /* Semantic */
+  --danger: #c0392b;
+  --success: #2f855a;
 }
 
 .dark {
-  --bg: #151210;
-  --surface: #1e1a17;
-  --surface-muted: #28231f;
-  --border: #332c26;
-  --ink: #f2ece4;
-  --ink-muted: #a69a8e;
-  --accent: #e07850;
-  --accent-hover: #ea8862;
-  --accent-soft: #38231b;
-  --accent-ink: #151210;
-  --shadow-soft: 0 6px 24px -4px rgba(0, 0, 0, 0.35);
+  --bg: #0b0b0c;
+  --surface: #141415;
+  --surface-muted: #1c1c1e;
+  --border: #2a2a2d;
+  --ink: #f5f5f6;
+  --ink-muted: #9a9aa2;
+
+  --accent: #f5f5f6;
+  --accent-hover: #ffffff;
+  --accent-soft: #232326;
+  --accent-ink: #0b0b0c;
+  --shadow-soft: 0 6px 24px -6px rgba(0, 0, 0, 0.5);
+  --shadow-pop: 0 8px 24px -10px rgba(0, 0, 0, 0.8);
+
+  --ember: #ec7a50;
+  --ember-gradient: linear-gradient(135deg, #f4b46e 0%, #ea7a4f 55%, #d65a3a 100%);
+  --ember-glow: 0 6px 24px -6px rgba(234, 122, 79, 0.55);
+
+  --danger: #f0786a;
+  --success: #5fc08a;
 }
 
 @theme inline {
@@ -41,9 +63,35 @@
   --color-accent-hover: var(--accent-hover);
   --color-accent-soft: var(--accent-soft);
   --color-accent-ink: var(--accent-ink);
+  --color-ember: var(--ember);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
   --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
+  --font-display: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+/* Primary action surface (ink on light, near-white on dark) */
+@utility bg-brand {
+  background-color: var(--accent);
+}
+
+@utility shadow-glow {
+  box-shadow: var(--shadow-pop);
+}
+
+/* Signature moments only: lit windows, lit lanterns, shareable cards */
+@utility bg-ember {
+  background-image: var(--ember-gradient);
+}
+
+@utility shadow-ember {
+  box-shadow: var(--ember-glow);
+}
+
+/* Neutral placeholder for covers that have no photo yet */
+@utility bg-cover-fallback {
+  background-image: linear-gradient(135deg, var(--surface-muted), var(--border));
 }
 
 html {

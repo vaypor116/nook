@@ -5,12 +5,12 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Nook — Co-create with your circle",
     short_name: "Nook",
     description:
-      "A warm social space where small groups create together as one.",
+      "A social space where small groups create together as one.",
     start_url: "/pulse",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#FAF7F2",
-    theme_color: "#C85A32",
+    background_color: "#FAFAFA",
+    theme_color: "#0F0F10",
     categories: ["social", "lifestyle", "photo"],
     icons: [
       {

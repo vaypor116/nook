@@ -4,15 +4,29 @@ import { redirect } from "next/navigation";
 import {
   ChevronLeft,
   Globe,
-  ImageIcon,
   Lock,
   MapPin,
   Settings,
   Sparkles,
+  Wand2,
 } from "lucide-react";
 import { getCurrentUserAndProfile } from "@/lib/supabase/auth-helpers";
 import { getNookDetail } from "@/lib/nooks/queries";
+import { getNookInvites } from "@/lib/nooks/invites";
+import { isFollowingNook } from "@/lib/nooks/discover";
+import { getNookContributions, getNookPosts } from "@/lib/posts/queries";
+import { timeAgo } from "@/lib/format";
 import { Avatar } from "@/components/nooks/Avatar";
+import { AddContribution } from "@/components/nooks/AddContribution";
+import { DeleteContributionButton } from "@/components/nooks/DeleteContributionButton";
+import { DropZoneLive } from "@/components/nooks/DropZoneLive";
+import { FollowButton } from "@/components/nooks/FollowButton";
+import { InvitePanel } from "@/components/nooks/InvitePanel";
+import { LeaveNookButton } from "@/components/nooks/LeaveNookButton";
+import { MemberActions } from "@/components/nooks/MemberActions";
+import { ShareMomentButton } from "@/components/nooks/ShareMomentButton";
+import { ContributionTile } from "@/components/posts/ContributionTile";
+import { PostCard } from "@/components/posts/PostCard";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 const TABS = [
@@ -48,7 +62,7 @@ function PrivateNook() {
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent">
           <Lock className="h-5 w-5" />
         </div>
-        <h1 className="mt-3 font-serif text-xl font-medium text-ink">
+        <h1 className="mt-3 font-display text-xl font-bold text-ink">
           This Nook is private
         </h1>
         <p className="mx-auto mt-1.5 max-w-xs text-xs leading-relaxed text-ink-muted">
@@ -56,6 +70,28 @@ function PrivateNook() {
           you, ask them for an invite link.
         </p>
       </div>
+    </div>
+  );
+}
+
+function EmptyCard({
+  icon,
+  title,
+  body,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  body: string;
+}) {
+  return (
+    <div className="rounded-3xl border border-border bg-surface p-6 text-center shadow-[var(--shadow-soft)]">
+      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+        {icon}
+      </div>
+      <h2 className="mt-3 text-base font-semibold text-ink">{title}</h2>
+      <p className="mx-auto mt-1.5 max-w-xs text-xs leading-relaxed text-ink-muted">
+        {body}
+      </p>
     </div>
   );
 }
@@ -86,10 +122,26 @@ async function NookContent({
   const { nook, signedCoverUrl, viewerRole, isMember, members } = detail;
 
   const requestedTab = pickParam(query.tab);
-  const tab: TabKey =
-    TABS.find((t) => t.key === requestedTab)?.key ?? "drop";
+  const tab: TabKey = TABS.find((t) => t.key === requestedTab)?.key ?? "drop";
   const coverNotice = pickParam(query.notice) === "cover";
   const place = [nook.city, nook.country].filter(Boolean).join(", ");
+
+  const canContribute =
+    viewerRole === "owner" ||
+    viewerRole === "editor" ||
+    viewerRole === "contributor";
+  const canPublish = viewerRole === "owner" || viewerRole === "editor";
+
+  const [isFollowing, invites, contributions, posts] = await Promise.all([
+    !isMember ? isFollowingNook(nook.id, auth.userId) : Promise.resolve(false),
+    viewerRole === "owner" && tab === "members"
+      ? getNookInvites(nook.id)
+      : Promise.resolve([]),
+    isMember && tab === "drop"
+      ? getNookContributions(nook.id)
+      : Promise.resolve([]),
+    tab === "posts" ? getNookPosts(nook.id) : Promise.resolve([]),
+  ]);
 
   return (
     <div className="space-y-5 nook-fade-up">
@@ -110,6 +162,13 @@ async function NookContent({
             Settings
           </Link>
         )}
+        {!isMember && nook.is_public && (
+          <FollowButton
+            nookId={nook.id}
+            userId={auth.userId}
+            initialFollowing={isFollowing}
+          />
+        )}
       </div>
 
       {coverNotice && (
@@ -121,7 +180,7 @@ async function NookContent({
 
       {/* Header */}
       <section className="overflow-hidden rounded-3xl border border-border bg-surface shadow-[var(--shadow-soft)]">
-        <div className="relative h-36 w-full bg-gradient-to-br from-amber-200/70 via-orange-200/50 to-rose-200/60 dark:from-amber-900/40 dark:via-orange-900/30 dark:to-rose-900/40">
+        <div className="relative h-36 w-full bg-cover-fallback">
           {signedCoverUrl && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -138,7 +197,7 @@ async function NookContent({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-serif text-2xl font-medium tracking-tight text-ink">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
               {nook.name}
             </h1>
             <span className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-medium text-ink-muted">
@@ -162,6 +221,13 @@ async function NookContent({
             </p>
           )}
 
+          {!isMember && (
+            <p className="rounded-2xl bg-surface-muted px-4 py-3 text-xs leading-relaxed text-ink-muted">
+              You&apos;re viewing a public Nook. Follow it to see its posts in
+              your Lane, or ask a member for an invite link to join.
+            </p>
+          )}
+
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-ink-muted">
             <span className="rounded-full border border-border px-2.5 py-1">
               {nook.vibe}
@@ -182,7 +248,6 @@ async function NookContent({
             ))}
           </div>
 
-          {/* Member stack */}
           <div className="flex items-center gap-3 pt-1">
             <div className="flex -space-x-2">
               {members.slice(0, 5).map((m) => (
@@ -215,9 +280,7 @@ async function NookContent({
             scroll={false}
             aria-current={tab === t.key ? "page" : undefined}
             className={`flex-1 rounded-full px-3 py-2 text-center text-xs font-semibold transition-colors ${
-              tab === t.key
-                ? "bg-surface text-ink shadow-sm"
-                : "text-ink-muted"
+              tab === t.key ? "bg-surface text-ink shadow-sm" : "text-ink-muted"
             }`}
           >
             {t.label}
@@ -225,60 +288,187 @@ async function NookContent({
         ))}
       </nav>
 
-      {/* Tab content */}
+      {/* Drop Zone */}
       {tab === "drop" && (
-        <div className="rounded-3xl border border-border bg-surface p-6 text-center shadow-[var(--shadow-soft)]">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent">
-            <ImageIcon className="h-5 w-5" />
-          </div>
-          <h2 className="mt-3 text-base font-semibold text-ink">
-            Drop Zone
-          </h2>
-          <p className="mx-auto mt-1.5 max-w-xs text-xs leading-relaxed text-ink-muted">
-            {isMember
-              ? "This is where members will add photos, clips, voice notes and thoughts. Coming in the next stage."
-              : "Only members can add to the Drop Zone."}
-          </p>
+        <div className="space-y-4">
+          {!isMember ? (
+            <EmptyCard
+              icon={<Lock className="h-5 w-5" />}
+              title="Members only"
+              body="The Drop Zone is where members gather raw photos, clips, voice notes and thoughts. Finished posts are on the Posts tab."
+            />
+          ) : (
+            <>
+              <DropZoneLive nookId={nook.id} />
+
+              {canContribute ? (
+                <AddContribution nookId={nook.id} userId={auth.userId} />
+              ) : (
+                <p className="rounded-2xl bg-surface-muted px-4 py-3 text-xs text-ink-muted">
+                  You&apos;re a viewer here, so you can browse the Drop Zone
+                  but not add to it.
+                </p>
+              )}
+
+              {canPublish && contributions.length > 0 && (
+                <Link
+                  href={`/nooks/${nook.id}/compose`}
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-brand px-5 py-3.5 text-sm font-semibold text-accent-ink shadow-glow transition-transform active:scale-[0.98]"
+                >
+                  <Wand2 className="h-4 w-4" />
+                  Make a joint post
+                </Link>
+              )}
+
+              {contributions.length === 0 ? (
+                <EmptyCard
+                  icon={<Sparkles className="h-5 w-5" />}
+                  title="Nothing dropped yet"
+                  body="Be the first to add a photo, clip, voice note or thought. Everyone in the Nook sees it live."
+                />
+              ) : (
+                <ul className="grid grid-cols-2 gap-3">
+                  {contributions.map((c) => (
+                    <li
+                      key={c.id}
+                      className="overflow-hidden rounded-3xl border border-border bg-surface shadow-[var(--shadow-soft)]"
+                    >
+                      <div className="aspect-square overflow-hidden">
+                        <ContributionTile item={c} />
+                      </div>
+                      <div className="flex items-center justify-between gap-2 p-2.5">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <Avatar
+                            name={c.author.display_name || c.author.username}
+                            url={c.author.avatar_url}
+                            size={22}
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate text-[11px] font-semibold text-ink">
+                              {c.author.display_name || c.author.username}
+                            </p>
+                            <p className="text-[10px] text-ink-muted">
+                              {timeAgo(c.created_at)}
+                            </p>
+                          </div>
+                        </div>
+                        {c.author_id === auth.userId && (
+                          <DeleteContributionButton
+                            contributionId={c.id}
+                            mediaPath={c.mediaPath}
+                          />
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
         </div>
       )}
 
+      {/* Posts */}
       {tab === "posts" && (
-        <div className="rounded-3xl border border-border bg-surface p-6 text-center shadow-[var(--shadow-soft)]">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent">
-            <Sparkles className="h-5 w-5" />
-          </div>
-          <h2 className="mt-3 text-base font-semibold text-ink">
-            No joint posts yet
-          </h2>
-          <p className="mx-auto mt-1.5 max-w-xs text-xs leading-relaxed text-ink-muted">
-            Posts the Nook publishes together will show up here.
-          </p>
+        <div className="space-y-4">
+          {nook.is_public && isMember && posts.length > 0 && (
+            <ShareMomentButton nookId={nook.id} nookName={nook.name} />
+          )}
+
+          {canPublish && (
+            <Link
+              href={`/nooks/${nook.id}/compose`}
+              className="flex w-full items-center justify-center gap-2 rounded-full border border-border bg-surface px-5 py-3 text-xs font-semibold text-ink"
+            >
+              <Wand2 className="h-4 w-4 text-accent" />
+              New joint post
+            </Link>
+          )}
+
+          {posts.length === 0 ? (
+            <EmptyCard
+              icon={<Sparkles className="h-5 w-5" />}
+              title="No joint posts yet"
+              body={
+                canPublish
+                  ? "Pick a few drops from the Drop Zone and publish them together as one post."
+                  : "Posts the Nook publishes together will show up here."
+              }
+            />
+          ) : (
+            posts.map((post) => (
+              <PostCard
+                key={post.id}
+                post={post}
+                canReact
+                canManage={canPublish}
+                showNook={false}
+              />
+            ))
+          )}
         </div>
       )}
 
+      {/* Members */}
       {tab === "members" && (
-        <ul className="divide-y divide-border/70 overflow-hidden rounded-3xl border border-border bg-surface shadow-[var(--shadow-soft)]">
-          {members.map((m) => (
-            <li key={m.id} className="flex items-center gap-3 px-4 py-3">
-              <Avatar
-                name={m.profile.display_name || m.profile.username}
-                url={m.profile.avatar_url}
-                size={40}
-              />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-ink">
-                  {m.profile.display_name || m.profile.username}
-                </p>
-                <p className="truncate text-xs text-ink-muted">
-                  @{m.profile.username}
-                </p>
-              </div>
-              <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-[11px] font-medium text-accent">
-                {ROLE_LABEL[m.role]}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <div className="space-y-4">
+          {viewerRole === "owner" && (
+            <InvitePanel
+              nookId={nook.id}
+              nookName={nook.name}
+              userId={auth.userId}
+              initialInvites={invites}
+            />
+          )}
+
+          <ul className="divide-y divide-border/70 overflow-hidden rounded-3xl border border-border bg-surface shadow-[var(--shadow-soft)]">
+            {members.map((m) => {
+              const displayName = m.profile.display_name || m.profile.username;
+              const canManage =
+                viewerRole === "owner" &&
+                m.role !== "owner" &&
+                m.user_id !== auth.userId;
+
+              return (
+                <li key={m.id} className="flex items-center gap-3 px-4 py-3">
+                  <Avatar
+                    name={displayName}
+                    url={m.profile.avatar_url}
+                    size={40}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-ink">
+                      {displayName}
+                      {m.user_id === auth.userId && (
+                        <span className="ml-1.5 text-[11px] font-medium text-ink-muted">
+                          (you)
+                        </span>
+                      )}
+                    </p>
+                    <p className="truncate text-xs text-ink-muted">
+                      @{m.profile.username}
+                    </p>
+                  </div>
+                  {canManage ? (
+                    <MemberActions
+                      memberId={m.id}
+                      name={displayName}
+                      role={m.role}
+                    />
+                  ) : (
+                    <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-[11px] font-medium text-accent">
+                      {ROLE_LABEL[m.role]}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+
+          {isMember && viewerRole !== "owner" && (
+            <LeaveNookButton nookId={nook.id} userId={auth.userId} />
+          )}
+        </div>
       )}
     </div>
   );
@@ -296,10 +486,7 @@ export default function NookDetailPage(props: PageProps<"/nooks/[id]">) {
         </div>
       }
     >
-      <NookContent
-        params={props.params}
-        searchParams={props.searchParams}
-      />
+      <NookContent params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }

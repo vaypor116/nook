@@ -53,8 +53,8 @@ export function BottomTabBar() {
                 <span
                   className={`flex h-11 w-14 items-center justify-center rounded-2xl transition-all duration-150 active:scale-95 ${
                     isActive
-                      ? "bg-accent-hover text-accent-ink shadow-md ring-4 ring-accent-soft"
-                      : "bg-accent text-accent-ink shadow-sm group-hover:bg-accent-hover"
+                      ? "bg-brand text-accent-ink shadow-glow ring-4 ring-accent-soft"
+                      : "bg-brand text-accent-ink shadow-glow"
                   }`}
                 >
                   <Icon className="h-5 w-5" strokeWidth={2.4} />

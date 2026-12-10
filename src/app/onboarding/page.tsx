@@ -30,7 +30,7 @@ async function OnboardingContent({
         <p className="text-xs font-medium uppercase tracking-wider text-accent">
           Almost inside
         </p>
-        <h1 className="mt-1 font-serif text-2xl font-medium text-ink">
+        <h1 className="mt-1 font-display text-2xl font-medium text-ink">
           Set up your profile
         </h1>
         <p className="mt-1 text-xs text-ink-muted">
